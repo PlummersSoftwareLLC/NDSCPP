@@ -538,12 +538,19 @@ private:
         pfd.events = POLLIN;
 
         // Keep reading while there's data available
-        while (poll(&pfd, 1, 0) > 0)
+        while (_running && poll(&pfd, 1, 0) > 0)
         {
             uint8_t byteCount = 0;
             ssize_t readBytes = recv(_socketFd, &byteCount, 1, MSG_PEEK);
             if (readBytes <= 0)
                 break;
+            // A zero-length recv would leave this byte queued forever, so
+            // Stop() could never join the worker during a controller reset.
+            if (byteCount == 0)
+            {
+                CloseSocket();
+                break;
+            }
 
             if (byteCount != static_cast<uint8_t>(cbToRead))
             {

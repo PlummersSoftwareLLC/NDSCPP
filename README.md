@@ -83,6 +83,53 @@ On Ubuntu, dev versions for all libraries except ncurses and pthreads have to be
 sudo apt install libasio-dev zlib1g-dev libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev libcurl4-gnutls-dev libspdlog-dev
 ```
 
+### Optional local display setup
+
+On the Linux host that runs both NDSCPP and the NightDriver-Pi Colorlight
+service, install the reset hook once as an administrator.
+
+```shell
+sudo install -d -m 0755 /etc/ndscpp
+sudo install -m 0755 deploy/reset-ndpi-output.sh /etc/ndscpp/reset-output
+```
+
+The service must already have the correct receiver profile and interface.
+NDSCPP needs permission to restart `ndpi.service`. The script queues the
+restart and returns immediately. The service pauses pixel output while it
+sends the receiver's volatile RAM settings, then accepts frames again after
+about 19 seconds. An in-progress setup continues uninterrupted.
+
+To recover after cycling power to the banner, use `systemctl restart ndpi`
+on the output host or start just the Banner through the API. For canvas 15
+on the default port, the following leaves the saved configuration alone.
+
+```shell
+curl -X POST 'http://ndscpp:7777/api/canvases/start?nopersist=1' \
+    -H 'Content-Type: application/json' -d '{"canvasIds":[15]}'
+```
+
+The dashboard's **Start** restarts all canvas sockets. **New configuration**
+clears every canvas. NDSCPP also requests setup on process startup,
+controller reset, and loading a replacement configuration.
+Ordinary TCP retries and effect changes leave the display service alone.
+
+On `ndscpp`, the systemd drop-in `96-banner-receiver.conf` and the pixel
+sender configuration `/etc/ndpi/colorlight.json` select `VLAN3`. Receiver 0
+uses `/etc/ndpi/banner-512x32-12bit.ndram` for the eight 64×32 modules at
+1/16 scan. The replacement 5A-75B uses one 30 Hz refresh per ticker frame.
+Keep the private profile outside the repository.
+
+The executable receives one argument, `all` for the controller or the decimal
+port for each explicitly started feature at `127.0.0.1`. The supplied script
+handles `all` and `49152`. Keep this file writable only by the administrator.
+Without the file, setup is disabled. Set `NDSCPP_OUTPUT_RESET_HOOK` to an
+absolute path for a different executable, or to an empty string to disable
+the hook for a test instance. Hooks should return promptly. Failures are
+logged and the remaining displays continue to run.
+
+Run `python3 tests/output_reset_test.py` after building to check the lifecycle
+with an isolated controller and a temporary recording hook.
+
 ### Using the test suite
 
 This project comes with a number of API tests in the `tests` directory, that are implemented using GoogleTest and C++ Requests (cpr).

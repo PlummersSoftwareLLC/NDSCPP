@@ -13,6 +13,7 @@ using namespace std;
 #include "global.h"
 #include "canvas.h"
 #include "ledfeature.h"
+#include "outputreset.h"
 #include "effects/colorwaveeffect.h"
 #include "effects/starfield.h"
 #include "effects/videoeffect.h"
@@ -369,6 +370,7 @@ class Controller : public IController
 
     void Connect() override
     {
+        ndscpp::RequestOutputReset();
         lock_guard lock(_canvasMutex);
         logger->debug("Connecting canvases...");
 

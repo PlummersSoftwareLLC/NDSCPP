@@ -104,6 +104,7 @@ inline void ResetController(ApiRequestContext &context)
 {
     auto writeLock = context.Lock();
     context.controller.ClearAllCanvases();
+    RequestOutputReset();
     context.Persist();
 }
 
@@ -142,8 +143,11 @@ inline void StartCanvas(ApiRequestContext &context)
     {
         for (auto &feature : canvas->Features())
         {
-            feature->Socket()->Stop();
-            feature->Socket()->Start();
+            auto socket = feature->Socket();
+            socket->Stop();
+            if (socket->HostName() == "127.0.0.1")
+                RequestOutputReset(to_string(socket->Port()));
+            socket->Start();
         }
 
         canvas->Effects().Start(*canvas);
